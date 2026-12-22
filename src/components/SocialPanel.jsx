@@ -1,9 +1,18 @@
-﻿'use client';
+'use client';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 /* ─── Social links data ─────────────────────────────────────────── */
 const SOCIALS = [
+  {
+    label: 'Create Your Digital Invitation',
+    href: '/create-invitation',
+    color: '#C5A059',
+    glow: 'rgba(197,160,89,0.35)',
+    icon: 'invitation',
+    isInternal: true,        // opens in same tab, not _blank
+    pulse: true,             // subtle pulse animation
+  },
   {
     label: 'Instagram',
     href: 'https://www.instagram.com/haroons_weddings/?hl=en',
@@ -35,6 +44,15 @@ const SOCIALS = [
 ];
 
 function IconSvg({ name }) {
+  if (name === 'invitation') return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      {/* Envelope */}
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 5l10 8 10-8" />
+      {/* Wax seal circle */}
+      <circle cx="12" cy="16" r="3" fill="currentColor" stroke="none" opacity="0.6" />
+    </svg>
+  );
   if (name === 'instagram') return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
       <rect width="20" height="20" x="2" y="2" rx="5" />
@@ -119,8 +137,8 @@ function SocialButton({ social, index }) {
       {/* Icon button */}
       <motion.a
         href={social.href}
-        target="_blank"
-        rel="noopener noreferrer"
+        target={social.isInternal ? '_self' : '_blank'}
+        rel={social.isInternal ? undefined : 'noopener noreferrer'}
         aria-label={social.label}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -148,7 +166,10 @@ function SocialButton({ social, index }) {
           transition: 'background 0.25s, border-color 0.25s, color 0.25s, box-shadow 0.25s',
           boxShadow: hovered
             ? '0 8px 32px rgba(0,0,0,0.5), 0 0 18px ' + social.glow
+            : social.pulse
+            ? undefined  // handled by CSS animation below
             : '0 4px 16px rgba(0,0,0,0.4)',
+          animation: social.pulse && !hovered ? 'inv-icon-pulse 2.5s ease-in-out infinite' : undefined,
         }}
       >
         <IconSvg name={social.icon} />
@@ -224,6 +245,10 @@ export default function SocialPanel() {
             width: 40px !important;
             height: 40px !important;
           }
+        }
+        @keyframes inv-icon-pulse {
+          0%, 100% { box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+          50% { box-shadow: 0 4px 16px rgba(0,0,0,0.4), 0 0 16px rgba(197,160,89,0.35); }
         }
       `}</style>
     </>

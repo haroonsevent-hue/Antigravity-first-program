@@ -227,6 +227,8 @@ export default function InvitationPage({
   const [musicOn, setMusicOn] = useState(false);
   const [copied, setCopied] = useState(false);
   const [rsvpDone, setRsvpDone] = useState(false);
+  const [rsvpOpen, setRsvpOpen] = useState(false);
+  const [rsvpForm, setRsvpForm] = useState({ name: '', attending: 'yes', guests: 1 });
   const audioRef = useRef(null);
   const envelopeRef = useRef(null);
   const revealRef = useReveal();
@@ -440,9 +442,15 @@ export default function InvitationPage({
           {/* hero */}
           <section className="invx-hero">
             <div className="invx-hero-frame" aria-hidden="true" />
-            <p className="invx-kicker invx-hero-anim" style={{ animationDelay: '0.05s' }}>
-              {cfg.heroKicker}
+            <p className="invx-hero-day invx-hero-anim" style={{ animationDelay: '0.05s' }}>
+              {cfg.label} Day
             </p>
+            {data.eventDate && (
+              <p className="invx-hero-numdate invx-hero-anim" style={{ animationDelay: '0.12s' }}>
+                {String(new Date(`${data.eventDate}T00:00`).getMonth() + 1).padStart(2, '0')}.
+                {String(d.day).padStart(2, '0')}.{String(d.year).slice(-2)}
+              </p>
+            )}
             {photo && (
               <div className="invx-hero-photo invx-hero-anim" style={{ animationDelay: '0.15s' }}>
                 <img src={photo} alt={names} />
@@ -470,6 +478,7 @@ export default function InvitationPage({
               </p>
             )}
             {venueLine && <p className="invx-hero-venue">{venueLine}</p>}
+            <p className="invx-scroll-text">Scroll down</p>
             <div className="invx-scroll-hint" aria-hidden="true">
               <span />
             </div>
@@ -514,7 +523,7 @@ export default function InvitationPage({
           {/* timeline */}
           {timeline && timeline.length > 0 && (
             <section className="invx-section invx-rv">
-              <p className="invx-kicker">Order of the Day</p>
+              <h2 className="invx-section-title">Schedule of Events</h2>
               <div className="invx-timeline">
                 {timeline.map((item, i) => (
                   <div
@@ -536,7 +545,7 @@ export default function InvitationPage({
           {/* location */}
           {address && (
             <section className="invx-section invx-rv">
-              <p className="invx-kicker">Venue</p>
+              <h2 className="invx-section-title">Location</h2>
               {venueLine && <h2 className="invx-venue-name">{venueLine}</h2>}
               {data.venueAddress && <p className="invx-venue-address">{data.venueAddress}</p>}
               <div className="invx-map">
@@ -558,45 +567,123 @@ export default function InvitationPage({
             </section>
           )}
 
+          {/* dress code */}
+          <section className="invx-section invx-rv">
+            <h2 className="invx-section-title">Dress Code</h2>
+            <p className="invx-rsvp-text">
+              We kindly ask our guests to dress in the colours of the day.
+            </p>
+            <div className="invx-swatches">
+              {(theme.swatch || []).map((c) => (
+                <span key={c} className="invx-swatch" style={{ background: c }} />
+              ))}
+            </div>
+            <p className="invx-swatch-name">{theme.name}</p>
+          </section>
+
           {/* rsvp */}
-          {(data.rsvpPhone || data.rsvpWhatsApp) && (
-            <section className="invx-section invx-rv">
-              <p className="invx-kicker">RSVP</p>
-              <p className="invx-rsvp-text">
-                Kindly let us know if you will join us.
-              </p>
-              <div className="invx-btn-row">
-                {data.rsvpWhatsApp && (
-                  <a
-                    className="invx-btn invx-btn-solid"
-                    href={`https://wa.me/${String(data.rsvpWhatsApp).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                      `Hello! I would love to attend ${getEventTitle(data)}.`
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => setRsvpDone(true)}
-                  >
-                    WhatsApp RSVP
-                  </a>
-                )}
+          <section className="invx-section invx-rv">
+            <h2 className="invx-section-title">Confirm Your Attendance</h2>
+            <p className="invx-rsvp-text">
+              To help us prepare for a joyful celebration, kindly confirm your attendance.
+            </p>
+            {!rsvpOpen && !rsvpDone && (
+              <button
+                type="button"
+                className="invx-btn invx-btn-solid invx-rsvp-open"
+                onClick={() => setRsvpOpen(true)}
+              >
+                RSVP
+                <small>Click to open</small>
+              </button>
+            )}
+            {rsvpOpen && !rsvpDone && (
+              <form
+                className="invx-rsvp-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  try {
+                    localStorage.setItem(
+                      `rsvp_${inviteId || 'guest'}`,
+                      JSON.stringify(rsvpForm)
+                    );
+                  } catch {
+                    /* ignore */
+                  }
+                  setRsvpDone(true);
+                  if (data.rsvpWhatsApp) {
+                    const msg = `RSVP for ${getEventTitle(data)}\nName: ${rsvpForm.name}\nAttending: ${
+                      rsvpForm.attending === 'yes' ? 'Accepts with pleasure' : 'Declines with regret'
+                    }\nGuests: ${rsvpForm.guests}`;
+                    window.open(
+                      `https://wa.me/${String(data.rsvpWhatsApp).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(msg)}`,
+                      '_blank'
+                    );
+                  }
+                }}
+              >
+                <label>
+                  Your name
+                  <input
+                    required
+                    value={rsvpForm.name}
+                    onChange={(e) => setRsvpForm({ ...rsvpForm, name: e.target.value })}
+                    placeholder="Full name"
+                  />
+                </label>
+                <fieldset>
+                  <legend>Will you be attending?</legend>
+                  <label className="invx-radio">
+                    <input
+                      type="radio"
+                      name="attending"
+                      checked={rsvpForm.attending === 'yes'}
+                      onChange={() => setRsvpForm({ ...rsvpForm, attending: 'yes' })}
+                    />
+                    Accepts with pleasure
+                  </label>
+                  <label className="invx-radio">
+                    <input
+                      type="radio"
+                      name="attending"
+                      checked={rsvpForm.attending === 'no'}
+                      onChange={() => setRsvpForm({ ...rsvpForm, attending: 'no' })}
+                    />
+                    Declines with regret
+                  </label>
+                </fieldset>
+                <label>
+                  Number of guests attending
+                  <input
+                    type="number"
+                    min="0"
+                    max="20"
+                    value={rsvpForm.guests}
+                    onChange={(e) =>
+                      setRsvpForm({ ...rsvpForm, guests: e.target.value })
+                    }
+                  />
+                </label>
+                <button type="submit" className="invx-btn invx-btn-solid">
+                  Submit
+                </button>
                 {data.rsvpPhone && (
                   <a
-                    className="invx-btn"
+                    className="invx-text-btn"
                     href={`tel:${String(data.rsvpPhone).replace(/[^0-9+]/g, '')}`}
-                    onClick={() => setRsvpDone(true)}
                   >
-                    Call to RSVP
+                    Or call to RSVP
                   </a>
                 )}
+              </form>
+            )}
+            {rsvpDone && (
+              <div className="invx-rsvp-thanks">
+                <Particles count={30} burst />
+                <p>Thank you{rsvpForm.name ? `, ${rsvpForm.name}` : ''}! Hope to see you there.</p>
               </div>
-              {rsvpDone && (
-                <div className="invx-rsvp-thanks">
-                  <Particles count={30} burst />
-                  <p>Thank you! We cannot wait to celebrate with you.</p>
-                </div>
-              )}
-            </section>
-          )}
+            )}
+          </section>
 
           {/* actions */}
           <section className="invx-section invx-rv">
@@ -634,7 +721,7 @@ export default function InvitationPage({
 
           <footer className="invx-footer">
             <p className="invx-footer-names">{names}</p>
-            <p>With love, we look forward to celebrating with you.</p>
+            <p>Hope to see you there!</p>
           </footer>
         </main>
       )}
@@ -756,5 +843,38 @@ const INVX_CSS = `
 .invx-music-on{animation:invx-spin 3.4s linear infinite;background:var(--inv-gold,#c5a059);color:#fff}
 @keyframes invx-spin{to{transform:rotate(360deg)}}
 @media (max-width:560px){.invx-section{padding:50px 18px}.invx-card{padding:64px 22px 46px}.invx-count-cell{min-width:66px}.invx-tl-title{font-size:19px}}
+
+/* reference-style pass: burgundy envelope, editorial serif hero */
+.invx-envelope-screen{background:radial-gradient(ellipse at 50% 32%,#7a2230,#4a1019 62%,#320a11);color:#f7ead9}
+.invx-envelope-kicker{color:#e5ca8e}
+.invx-env-body{background:linear-gradient(160deg,#6d1a28,#4a1019);border-color:rgba(229,202,142,.45)}
+.invx-env-flap{background:linear-gradient(180deg,#7d2233,#571423)}
+.invx-env-card{background:#fdf8ef}
+.invx-seal{background:radial-gradient(circle at 34% 30%,#f3dc8b,#c5a059 58%,#8a6b2f)}
+.invx-seal-letter{color:#4a1019}
+.invx-tap-hint{color:#e5ca8e}
+.invx-hero{background:linear-gradient(180deg,#fdf8ef,var(--inv-bg,#fffef9) 78%)}
+.invx-hero-day{font-family:'Playfair Display',serif;font-size:clamp(24px,6vw,34px);margin:0;color:var(--inv-text,#3c3527)}
+.invx-hero-numdate{font-family:'Playfair Display',serif;font-size:clamp(30px,8vw,46px);letter-spacing:.08em;margin:6px 0 0;color:var(--inv-gold-dark,#8a6b2f)}
+.invx-hero-names{font-family:'Playfair Display',serif;font-size:clamp(46px,12vw,88px);letter-spacing:.01em}
+.invx-amp{font-family:'Great Vibes',cursive}
+.invx-scroll-text{position:absolute;bottom:82px;left:50%;transform:translateX(-50%);font-family:Cinzel,serif;font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--inv-text-light,#7a6f5d);margin:0}
+.invx-section-title{font-family:'Playfair Display',serif;font-weight:500;font-size:clamp(30px,7.4vw,42px);margin:0 0 8px;color:var(--inv-text,#3c3527)}
+.invx-count{gap:0}
+.invx-count-cell{background:transparent;border:none;box-shadow:none;min-width:82px;position:relative}
+.invx-count-cell:not(:last-child)::after{content:':';position:absolute;right:-7px;top:14px;font-family:'Playfair Display',serif;font-size:34px;color:var(--inv-gold,#c5a059)}
+.invx-count-num{font-size:clamp(38px,10vw,56px)}
+.invx-swatches{display:flex;gap:16px;justify-content:center;margin:26px 0 14px}
+.invx-swatch{width:52px;height:52px;border-radius:50%;border:2px solid #fff;box-shadow:0 10px 24px rgba(90,68,25,.25),0 0 0 1px var(--inv-border,rgba(197,160,89,.35))}
+.invx-swatch-name{font-family:Cinzel,serif;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--inv-text-light,#7a6f5d)}
+.invx-rsvp-open{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:18px 54px;font-size:15px}
+.invx-rsvp-open small{font-size:9px;letter-spacing:.3em;opacity:.85}
+.invx-rsvp-form{max-width:460px;margin:28px auto 0;text-align:left;display:flex;flex-direction:column;gap:18px;background:var(--inv-card-bg,#fff);border:1px solid var(--inv-border,rgba(197,160,89,.35));border-radius:22px;padding:30px 26px;box-shadow:0 24px 50px rgba(90,68,25,.15);animation:invx-rise .7s cubic-bezier(.16,1,.3,1)}
+.invx-rsvp-form label,.invx-rsvp-form legend{font-family:Cinzel,serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--inv-gold-dark,#8a6b2f)}
+.invx-rsvp-form input[type=text],.invx-rsvp-form input:not([type=radio]){display:block;width:100%;margin-top:9px;padding:13px 15px;border:1px solid var(--inv-border,rgba(197,160,89,.35));border-radius:12px;background:var(--inv-bg,#fffef9);color:var(--inv-text,#3c3527);font-family:'Cormorant Garamond',serif;font-size:19px}
+.invx-rsvp-form fieldset{border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+.invx-radio{display:flex;align-items:center;gap:10px;font-family:'Cormorant Garamond',serif !important;font-size:19px !important;letter-spacing:0 !important;text-transform:none !important;color:var(--inv-text,#3c3527) !important;cursor:pointer}
+.invx-radio input{accent-color:var(--inv-gold,#c5a059);width:18px;height:18px}
+
 @media (prefers-reduced-motion:reduce){.invx *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}.invx-rv,.invx-hero-anim{opacity:1;transform:none}}
 `;

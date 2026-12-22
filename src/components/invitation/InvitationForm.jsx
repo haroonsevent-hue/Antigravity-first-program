@@ -164,7 +164,8 @@ export default function InvitationForm() {
         delete dataObj2.photoFile;
         delete dataObj2.photoPreview;
         localStorage.setItem(`invitation_${id}`, JSON.stringify(dataObj2));
-        window.location.href = `/invite/${id}?local=1`;
+        const base = window.location.pathname.replace(/\/create-invitation\/?$/, '');
+        window.location.href = `${base}/invite?id=${id}&local=1`;
         return;
       } catch {
         setSubmitError('Failed to create invitation. Please try again.');

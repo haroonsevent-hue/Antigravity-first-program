@@ -2,6 +2,10 @@
 import InvitationPageClient from '../../../components/invitation/InvitationPageClient';
 import { getEventTitle } from '../../../components/invitation/utils';
 
+export async function generateStaticParams() {
+  return [{ id: 'demo' }];
+}
+
 // ──────────────────────────────────────────────
 // Server-side data fetch
 // ──────────────────────────────────────────────

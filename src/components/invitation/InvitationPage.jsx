@@ -222,7 +222,7 @@ export default function InvitationPage({
   revealKey = 0,
 }) {
   const [data, setData] = useState(serverData);
-  const [stage, setStage] = useState(previewMode ? 'open' : 'sealed'); // sealed → opening → flash → open
+  const [stage, setStage] = useState('sealed'); // sealed → opening → flash → open
   const [flashKey, setFlashKey] = useState(0);
   const [musicOn, setMusicOn] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -238,7 +238,7 @@ export default function InvitationPage({
   }, [previewMode, serverData]);
 
   useEffect(() => {
-    if (previewMode && revealKey > 0) setFlashKey((k) => k + 1);
+    if (previewMode && revealKey > 0) setStage('sealed');
   }, [previewMode, revealKey]);
 
   useEffect(() => {
@@ -311,7 +311,7 @@ export default function InvitationPage({
   const openEnvelope = () => {
     if (stage !== 'sealed') return;
     setStage('opening');
-    if (data?.musicEnabled !== false && !musicOn) toggleMusic();
+    if (!previewMode && data?.musicEnabled !== false && !musicOn) toggleMusic();
     setTimeout(() => setStage('flash'), 1450);
     setTimeout(() => {
       setStage('open');
@@ -397,7 +397,7 @@ export default function InvitationPage({
       {flashKey > 0 && <div key={flashKey} className="invx-flash" aria-hidden="true" />}
 
       {/* ── sealed envelope ── */}
-      {!previewMode && stage !== 'open' && (
+      {stage !== 'open' && (
         <div className={`invx-envelope-screen invx-stage-${stage}`}>
           <p className="invx-envelope-kicker">{cfg.heroKicker}</p>
           <div
@@ -419,6 +419,29 @@ export default function InvitationPage({
               )}
             </div>
             <div className="invx-env-body" />
+            <svg className="invx-env-floral invx-env-floral-left" viewBox="0 0 120 420" aria-hidden="true">
+              {[70, 190, 310].map((y, i) => (
+                <g key={y} transform={`translate(${i % 2 ? 58 : 42},${y})`}>
+                  {[0, 60, 120, 180, 240, 300].map((a) => (
+                    <ellipse key={a} cx="0" cy="-17" rx="13" ry="19" transform={`rotate(${a})`} />
+                  ))}
+                  <circle r="9" />
+                  <path d="M0,26 C-26,52 -30,86 -14,118 M0,26 C24,54 28,88 12,118" fill="none" />
+                </g>
+              ))}
+            </svg>
+            <svg className="invx-env-floral invx-env-floral-right" viewBox="0 0 120 420" aria-hidden="true">
+              {[70, 190, 310].map((y, i) => (
+                <g key={y} transform={`translate(${i % 2 ? 62 : 78},${y})`}>
+                  {[0, 60, 120, 180, 240, 300].map((a) => (
+                    <ellipse key={a} cx="0" cy="-17" rx="13" ry="19" transform={`rotate(${a})`} />
+                  ))}
+                  <circle r="9" />
+                  <path d="M0,26 C-26,52 -30,86 -14,118 M0,26 C24,54 28,88 12,118" fill="none" />
+                </g>
+              ))}
+            </svg>
+
             <div className="invx-env-flap" />
             <button
               type="button"
@@ -426,7 +449,7 @@ export default function InvitationPage({
               onClick={openEnvelope}
               aria-label="Open invitation"
             >
-              <span className="invx-seal-letter">{first.charAt(0)}</span>
+              <span className="invx-seal-letter">{cfg.isCouple ? `${first.charAt(0)}&${second.charAt(0)}` : first.charAt(0)}</span>
             </button>
             {stage === 'flash' && <Particles count={46} burst />}
           </div>
@@ -437,7 +460,7 @@ export default function InvitationPage({
       )}
 
       {/* ── opened invitation ── */}
-      {(previewMode || stage === 'open') && (
+      {stage === 'open' && (
         <main className="invx-main">
           {/* hero */}
           <section className="invx-hero">
@@ -875,6 +898,28 @@ const INVX_CSS = `
 .invx-rsvp-form fieldset{border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
 .invx-radio{display:flex;align-items:center;gap:10px;font-family:'Cormorant Garamond',serif !important;font-size:19px !important;letter-spacing:0 !important;text-transform:none !important;color:var(--inv-text,#3c3527) !important;cursor:pointer}
 .invx-radio input{accent-color:var(--inv-gold,#c5a059);width:18px;height:18px}
+
+
+/* reel-match v2: full-screen portrait envelope, gold floral, cream seal */
+.invx-envelope-screen{padding:0;gap:0;min-height:100svh;background:#320a11}
+.invx-envelope-kicker{position:absolute;top:34px;left:0;right:0;z-index:8;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.invx-envelope{width:100%;height:100svh;min-height:560px;aspect-ratio:auto;filter:none}
+.invx-env-body{border-radius:0;border:none;background:radial-gradient(ellipse at 50% 42%,#6d1a28,#4a1019 58%,#2e0810)}
+.invx-env-body::before{background:linear-gradient(to bottom right,transparent 49.7%,rgba(243,220,139,.75) 50%,transparent 50.3%),linear-gradient(to bottom left,transparent 49.7%,rgba(243,220,139,.75) 50%,transparent 50.3%);opacity:.9}
+.invx-env-body::after{background:linear-gradient(to top right,transparent 49.7%,rgba(243,220,139,.55) 50%,transparent 50.3%),linear-gradient(to top left,transparent 49.7%,rgba(243,220,139,.55) 50%,transparent 50.3%);opacity:.9}
+.invx-env-flap{height:50%;border-radius:0;background:linear-gradient(180deg,#571423,#6d1a28)}
+.invx-env-floral{position:absolute;top:12%;height:76%;width:118px;z-index:3;pointer-events:none;opacity:.92;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.invx-env-floral-left{left:2%}
+.invx-env-floral-right{right:2%}
+.invx-env-floral ellipse{fill:rgba(197,140,62,.34);stroke:#d9a856;stroke-width:1.4}
+.invx-env-floral circle{fill:#a8742f;stroke:#e5ca8e;stroke-width:1.2}
+.invx-env-floral path{stroke:#c58c3e;stroke-width:2}
+.invx-env-card{left:7%;right:7%;top:9%;bottom:12%}
+.invx-seal{width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:46% 54% 52% 48%/54% 46% 54% 46%;background:radial-gradient(circle at 36% 30%,#fffaf0,#f3e3d3 58%,#dfc3ab);box-shadow:0 16px 34px rgba(0,0,0,.45),inset 0 0 0 3px rgba(168,116,47,.28),inset 0 -8px 16px rgba(168,116,47,.25)}
+.invx-seal-letter{font-size:34px;color:#8a5a2b}
+.invx-tap-hint{position:absolute;bottom:34px;left:0;right:0;z-index:8;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.invx-stage-opening .invx-env-floral,.invx-stage-flash .invx-env-floral{opacity:0;transition:opacity .7s ease}
+@media (max-width:560px){.invx-env-floral{width:86px}.invx-seal{width:98px;height:98px;margin:-49px 0 0 -49px}}
 
 @media (prefers-reduced-motion:reduce){.invx *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}.invx-rv,.invx-hero-anim{opacity:1;transform:none}}
 `;
